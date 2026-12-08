@@ -25,6 +25,7 @@ unsigned int TextureFromFile(const char *path, const string &directory, bool gam
     int width, height, nrComponents;
     unsigned char *data = stbi_load(filename.c_str(), &width, &height, &nrComponents, 0);
     if(data) {
+
         GLenum format;
         if(nrComponents == 1)
             format = GL_RED;
@@ -36,6 +37,7 @@ unsigned int TextureFromFile(const char *path, const string &directory, bool gam
         glBindTexture(GL_TEXTURE_2D, textureID);
         glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
+
 
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
@@ -134,17 +136,34 @@ private:
         }
 
         // process material
-        if(mesh->mMaterialIndex > 0) {
+        Material mat;
+        if(mesh->mMaterialIndex < scene->mNumMaterials) {
             aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
+
+            aiColor3D color(1.0f, 1.0f, 1.0f);
+            if(material->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS) {
+                mat.diffuse = glm::vec3(color.r, color.g, color.b);
+            }
+            if(material->Get(AI_MATKEY_COLOR_SPECULAR, color) == AI_SUCCESS) {
+                mat.specular = glm::vec3(color.r, color.g, color.b);
+            }
+
             vector<Texture> diffuseMaps = loadMaterialTextures(material,
                                                                aiTextureType_DIFFUSE, "texture_diffuse");
             textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
             vector<Texture> specularMaps = loadMaterialTextures(material,
                                                                 aiTextureType_SPECULAR, "texture_specular");
             textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
+            aiString matName;
+            material->Get(AI_MATKEY_NAME, matName);
+            std::cout << "Material: " << matName.C_Str()
+                      << " | RGB: (" << mat.diffuse.r << ", " << mat.diffuse.g << ", " << mat.diffuse.b << ")"
+                      << " | Texturas difusas: " << diffuseMaps.size() << std::endl;
         }
 
-        return Mesh(vertices, indices, textures);
+
+
+        return Mesh(vertices, indices, textures, mat);
     }
 
     vector<Texture> loadMaterialTextures(aiMaterial *mat, aiTextureType type, string typeName) {

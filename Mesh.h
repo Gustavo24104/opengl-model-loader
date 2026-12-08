@@ -21,20 +21,26 @@ struct Texture {
     string path;
 };
 
+struct Material {
+    glm::vec3 diffuse = glm::vec3(1.0f);
+    glm::vec3 specular = glm::vec3(0.5f);
+};
+
 class Mesh {
 public:
     // mesh data
     vector<Vertex>       vertices;
     vector<unsigned int> indices;
     vector<Texture>      textures;
+    Material             material;
 
-    Mesh(vector<Vertex> vertices, vector<unsigned int> indices, vector<Texture> textures)
+    Mesh(vector<Vertex> vertices, vector<unsigned int> indices, vector<Texture> textures, Material material)
     {
         this->vertices = vertices;
         this->indices = indices;
         this->textures = textures;
+        this->material = material;
 
-        // now that we have all the required data, set the vertex buffers and its attribute pointers.
         setupMesh();
     }
 
@@ -42,27 +48,36 @@ public:
     {
         unsigned int diffuseNr = 1;
         unsigned int specularNr = 1;
+        bool hasDiffuseTexture = false;
+
         for(unsigned int i = 0; i < textures.size(); i++)
         {
             glActiveTexture(GL_TEXTURE0 + i); // activate proper texture unit before binding
             // retrieve texture number (the N in diffuse_textureN)
             string number;
             string name = textures[i].type;
-            if(name == "texture_diffuse")
+            if(name == "texture_diffuse") {
                 number = std::to_string(diffuseNr++);
-            else if(name == "texture_specular")
+                hasDiffuseTexture = true;
+            }
+            else if(name == "texture_specular") {
                 number = std::to_string(specularNr++);
+            }
 
             shader.setInt(("material." + name + number).c_str(), i);
             glBindTexture(GL_TEXTURE_2D, textures[i].id);
         }
-        glActiveTexture(GL_TEXTURE0);
 
+        shader.setBool("hasTexture", hasDiffuseTexture);
+        shader.setVec3("materialColor", material.diffuse);
 
         // draw mesh
         glBindVertexArray(VAO);
         glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, 0);
         glBindVertexArray(0);
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 private:
     //  render data
