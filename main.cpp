@@ -22,7 +22,7 @@
 
 
 
-Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+Camera camera(glm::vec3(0.0f, 3.0f, 5.0f));
 float lastX = ALTURA / 2.0f;
 float lastY = LARGURA / 2.0f;
 bool firstMouse = true;

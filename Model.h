@@ -156,9 +156,6 @@ private:
             textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
             aiString matName;
             material->Get(AI_MATKEY_NAME, matName);
-            std::cout << "Material: " << matName.C_Str()
-                      << " | RGB: (" << mat.diffuse.r << ", " << mat.diffuse.g << ", " << mat.diffuse.b << ")"
-                      << " | Texturas difusas: " << diffuseMaps.size() << std::endl;
         }
 
 
